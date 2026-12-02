@@ -66,7 +66,7 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.originalaird
                             channel=channel,
                             listings=[
                                 Listing(
-                                    title="No Listing",
+                                    title=channel.name,
                                     channel=channel.callsign,
                                     type="",
                                     start=ProgramData.round_to_hour(
