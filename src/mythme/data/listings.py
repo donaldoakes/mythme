@@ -61,7 +61,7 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.originalaird
                     if not any(
                         cl.channel.callsign == channel.callsign for cl in listings
                     ):
-                        # three one-hour listings starting from the most recent half-hour
+                        # three one-hour listings starting from the most recent hour
                         channel_listings = ChannelListings(
                             channel=channel,
                             listings=[
@@ -69,11 +69,11 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.originalaird
                                     title="No Listing",
                                     channel=channel.callsign,
                                     type="",
-                                    start=ProgramData.round_to_half_hour(
+                                    start=ProgramData.round_to_hour(
                                         datetime.now()
                                     ).astimezone(timezone.utc)
                                     + timedelta(hours=i),
-                                    end=ProgramData.round_to_half_hour(
+                                    end=ProgramData.round_to_hour(
                                         datetime.now()
                                     ).astimezone(timezone.utc)
                                     + timedelta(hours=i + 1),

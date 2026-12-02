@@ -193,13 +193,12 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.season, prog
         return dt.replace(tzinfo=timezone.utc)
 
     @staticmethod
-    def round_to_half_hour(dt: datetime) -> datetime:
-        # Get total seconds past the hour (or floor to nearest 30 mins)
+    def round_to_hour(dt: datetime) -> datetime:
+        # Get total seconds past the hour (or floor to nearest 60 mins)
         change_to_seconds = dt.minute * 60 + dt.second + dt.microsecond / 1e6
-        # 1800 seconds = 30 minutes
-        half_hour = 1800
-        remainder = change_to_seconds % half_hour
-        if remainder >= half_hour / 2:
-            return dt + timedelta(seconds=(half_hour - remainder))
+        hour = 3600
+        remainder = change_to_seconds % hour
+        if remainder >= hour:
+            return dt + timedelta(seconds=(hour - remainder))
         else:
             return dt - timedelta(seconds=remainder)
