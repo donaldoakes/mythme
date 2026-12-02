@@ -1,4 +1,4 @@
-from datetime import datetime, UTC, timedelta, timezone
+from datetime import date, datetime, UTC, timedelta, timezone
 from typing import Optional
 from mythme.data.channels import ChannelData
 from mythme.data.programs import ProgramData
@@ -61,7 +61,18 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.originalaird
                     if not any(
                         cl.channel.callsign == channel.callsign for cl in listings
                     ):
-                        # three one-hour listings starting from the most recent hour
+                        start = ProgramData.round_to_hour(datetime.now()).astimezone(
+                            timezone.utc
+                        )
+                        count = (
+                            int(
+                                (date.fromisoformat(end_dt) - start).total_seconds()
+                                // 3600
+                            )
+                            if end_dt
+                            else 12
+                        )
+                        # one-hour listings starting from the most recent hour
                         channel_listings = ChannelListings(
                             channel=channel,
                             listings=[
@@ -69,20 +80,15 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.originalaird
                                     title=channel.name,
                                     channel=channel.callsign,
                                     type="",
-                                    start=ProgramData.round_to_hour(
-                                        datetime.now()
-                                    ).astimezone(timezone.utc)
-                                    + timedelta(hours=i),
-                                    end=ProgramData.round_to_hour(
-                                        datetime.now()
-                                    ).astimezone(timezone.utc)
-                                    + timedelta(hours=i + 1),
+                                    start=start + timedelta(hours=i),
+                                    end=start + timedelta(hours=i + 1),
                                     rating=0,
                                 )
-                                for i in range(3)
+                                for i in range(count)
                             ],
                         )
                         listings.append(channel_listings)
+
                 if len(channel_group_channels):
                     listings.sort(key=lambda cl: int(cl.channel.number))
 
