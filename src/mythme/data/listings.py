@@ -1,4 +1,4 @@
-from datetime import date, datetime, UTC, timedelta, timezone
+from datetime import datetime, UTC, timedelta, timezone
 from typing import Optional
 from mythme.data.channels import ChannelData
 from mythme.data.programs import ProgramData
@@ -66,7 +66,7 @@ CONVERT(program.airdate USING utf8) as year, program.stars, program.originalaird
                         )
                         count = (
                             int(
-                                (date.fromisoformat(end_dt) - start).total_seconds()
+                                (datetime.fromisoformat(end_dt) - start).total_seconds()
                                 // 3600
                             )
                             if end_dt
