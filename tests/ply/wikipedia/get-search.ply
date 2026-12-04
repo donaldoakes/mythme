@@ -1,0 +1,6 @@
+get-search:
+  url: https://en.wikipedia.org/w/rest.php/v1/search/page?q=Resident Alien&limit=10
+  method: GET
+  headers:
+    Accept: application/json
+    User-Agent: MythMe/0.0.8 (https://github.com/donaldoakes/mythme#mythme; donald.h.oakes@gmail.com)

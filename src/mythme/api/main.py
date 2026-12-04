@@ -19,6 +19,7 @@ from mythme.api import (
     content,
     configs,
     infos,
+    wikis,
 )
 
 logger.info(f"Python: {platform.python_version()}")
@@ -56,6 +57,7 @@ router.include_router(videos.router)
 router.include_router(content.router)
 router.include_router(configs.router)
 router.include_router(infos.router)
+router.include_router(wikis.router)
 
 
 app = FastAPI(lifespan=lifespan)
