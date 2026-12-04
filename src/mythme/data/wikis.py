@@ -1,7 +1,9 @@
 from typing import Optional
+import wikitextparser as wtp  # type: ignore[import-untyped]
+import pypandoc  # type: ignore[import-untyped]
 from mythme.model.program import ProgramType
 from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
-from mythme.utils.wikipedia import get_search_results, get_page
+from mythme.utils.wikipedia import get_search_results, get_page, full_markdown_links
 
 
 class WikiData:
@@ -71,6 +73,33 @@ class WikiData:
             return None
         if page.content_model != "wikitext":
             raise ValueError("Unsupported content model: " + page.content_model)
+
+        wikitext = wtp.parse(page.source)
+        sections = [wikitext.sections[0]]
+        recep_section = next(
+            (
+                s
+                for s in wikitext.sections
+                if hasattr(s, "title")
+                and s.title is not None
+                and s.title.strip() == "Reception"
+            ),
+            None,
+        )
+        if recep_section:
+            sections.append(recep_section)
+
+        md = ""
+        for section in sections:
+            md += (
+                full_markdown_links(
+                    pypandoc.convert_text(
+                        str(section), "gfm-raw_html", format="mediawiki"
+                    )
+                )
+                + "\n"
+            )
+
         return WikiInfo(
             id=page.id,
             key=page.key,
@@ -78,5 +107,5 @@ class WikiData:
             type=search_result[1],
             source="wikipedia",
             description=search_result[0].description,
-            details=page.source,
+            details=md,
         )

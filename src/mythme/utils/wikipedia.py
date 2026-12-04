@@ -1,5 +1,6 @@
+import re
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 import requests
 from mythme.model.wiki import WikipediaPage, WikipediaSearchResult
 from mythme.utils.log import logger
@@ -36,3 +37,49 @@ def get_page(search_result: WikipediaSearchResult) -> Optional[WikipediaPage]:
     if not data:
         return None
     return WikipediaPage(**data)
+
+
+def full_markdown_links(markdown: str) -> str:
+    """Resolve relative article links in pandoc wikipedia markdown."""
+    link_start = re.compile(r"(?<![\\!])\[(?:\\.|[^\]\\])*\]\(")
+    title_and_end = re.compile(
+        r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))?\s*\)"""
+    )
+    absolute_url = re.compile(
+        r"^(?:[a-z][a-z0-9+.-]*://|mailto:|tel:|data:|urn:)", re.IGNORECASE
+    )
+    replacements = []
+    for match in link_start.finditer(markdown):
+        start = match.end()
+        end = start
+        depth = 0
+        while end < len(markdown):
+            char = markdown[end]
+            if char == "\\" and end + 1 < len(markdown):
+                end += 2
+                continue
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif char.isspace():
+                break
+            end += 1
+
+        target = markdown[start:end]
+        if (
+            target
+            and depth == 0
+            and title_and_end.match(markdown, end)
+            and not target.startswith(("#", "//"))
+            and not absolute_url.match(target)
+        ):
+            relative_target = target if target.startswith("/") else "./" + target
+            full_url = urljoin("https://en.wikipedia.org/wiki/", relative_target)
+            replacements.append((start, end, full_url))
+
+    for start, end, target in reversed(replacements):
+        markdown = markdown[:start] + target + markdown[end:]
+    return markdown
