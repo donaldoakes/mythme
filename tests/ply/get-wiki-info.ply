@@ -1,0 +1,5 @@
+get-wiki-info:
+  url: ${apiUrl}/wiki-pages/Fargo?type=movie
+  method: GET
+  headers:
+    Accept: application/json

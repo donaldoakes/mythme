@@ -27,7 +27,5 @@ class WikiInfo(BaseModel):
     type: ProgramType
     source: WikiSource
     description: Optional[str] = None
-    image: Optional[str] = None
-    genre: Optional[str] = None
     details: str
     """ Markdown formatted info. """

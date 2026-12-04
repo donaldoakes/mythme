@@ -26,44 +26,57 @@ class WikiData:
             return "tvshow"
         return None
 
-    def get_page(
+    def get_search_result(
         self, title: str, type: Optional[ProgramType] = None
-    ) -> Optional[WikipediaPage]:
+    ) -> Optional[tuple[WikipediaSearchResult, ProgramType]]:
         search_results = get_search_results(title)
         if not search_results:
             return None
-        search_result: Optional[WikipediaSearchResult] = None
         if type:
             for result in search_results:
                 typ = self.get_def_program_type(result)
                 if typ and typ == type:
-                    search_result = result
-                    break
-            if not search_result:
-                for result in search_results:
-                    typ = self.get_soft_program_type(result)
-                    if typ and typ == type:
-                        search_result = result
-                        break
-        if not search_result and type is None:
-            # any program type will do
+                    return (result, typ)
+            for result in search_results:
+                typ = self.get_soft_program_type(result)
+                if typ and typ == type:
+                    return (result, typ)
+            # otherwise any program type will do
             for result in search_results:
                 typ = self.get_def_program_type(result)
                 if typ:
-                    search_result = result
-                    break
-            if not search_result:
-                for result in search_results:
-                    typ = self.get_soft_program_type(result)
-                    if typ:
-                        search_result = result
-                        break
+                    return (result, typ)
+            for result in search_results:
+                typ = self.get_soft_program_type(result)
+                if typ:
+                    return (result, typ)
+        return None
+
+    def get_page(
+        self, title: str, type: Optional[ProgramType] = None
+    ) -> Optional[WikipediaPage]:
+        search_result = self.get_search_result(title, type)
         if not search_result:
             return None
-        return get_page(search_result)
+        return get_page(search_result[0])
 
     def get_info(
         self, title: str, type: Optional[ProgramType] = None
     ) -> Optional[WikiInfo]:
-        # Implement logic to fetch wiki info based on title and type
-        pass
+        search_result = self.get_search_result(title, type)
+        if not search_result:
+            return None
+        page = get_page(search_result[0])
+        if not page:
+            return None
+        if page.content_model != "wikitext":
+            raise ValueError("Unsupported content model: " + page.content_model)
+        return WikiInfo(
+            id=page.id,
+            key=page.key,
+            title=page.title,
+            type=search_result[1],
+            source="wikipedia",
+            description=search_result[0].description,
+            details=page.source,
+        )
