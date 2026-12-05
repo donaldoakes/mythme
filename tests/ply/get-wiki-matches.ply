@@ -1,0 +1,5 @@
+get-wiki-matches:
+  url: ${apiUrl}/wiki-matches?search=Far
+  method: GET
+  headers:
+    Accept: application/json

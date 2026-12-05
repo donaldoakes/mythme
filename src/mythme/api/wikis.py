@@ -2,9 +2,22 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from mythme.data.wikis import WikiData
 from mythme.model.program import ProgramType
-from mythme.model.wiki import WikiInfo, WikipediaPage
+from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
 
 router = APIRouter()
+
+
+@router.get("/wiki-matches", response_model_exclude_none=True)
+async def get_wiki_matches(
+    search: str,
+) -> list[WikipediaSearchResult]:
+    search_results = WikiData().get_search_matches(search)
+    if not search_results:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Results not found: {search}",
+        )
+    return search_results
 
 
 @router.get("/wikis/{title}", response_model_exclude_none=True)

@@ -25,6 +25,14 @@ def api_get(url: str, html: bool = False) -> Optional[dict]:
         raise Exception(f"GET {url} failed: {response.status_code}")
 
 
+def get_autocomplete(search: str) -> Optional[list[WikipediaSearchResult]]:
+    url = f"{wikipedia_url}/search/title?q={quote(search)}&limit=25"
+    data = api_get(url)
+    if not data or not data.get("pages", None):
+        return None
+    return [WikipediaSearchResult(**page) for page in data["pages"]]
+
+
 def get_search_results(title: str) -> Optional[list[WikipediaSearchResult]]:
     url = f"{wikipedia_url}/search/page?q={quote(title)}&limit=10"
     data = api_get(url)

@@ -1,44 +1,18 @@
 import datetime
 from typing import Optional
-from functools import lru_cache
 from urllib.parse import quote, urljoin
 from bs4 import BeautifulSoup, Tag
 import pypandoc  # type: ignore[import-untyped]
 from mythme.model.program import ProgramType
 from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
-from mythme.utils.wikipedia import get_search_results, get_page, full_markdown_links
+from mythme.utils.wikipedia import (
+    get_autocomplete,
+    get_search_results,
+    get_page,
+    full_markdown_links,
+)
 
 CURRENT_YEAR = datetime.datetime.now().year
-
-
-def flatten_complex_tables(html: BeautifulSoup, section: Tag) -> None:
-    for table in reversed(section.find_all("table")):
-        markdown = pypandoc.convert_text(str(table), "gfm-raw_html", format="html")
-        if "[TABLE]" not in markdown:
-            continue
-
-        rows = [
-            row for row in table.find_all("tr") if row.find_parent("table") is table
-        ]
-        if not rows:
-            raise ValueError("Cannot convert Wikipedia table without rows")
-        replacement = html.new_tag("div")
-        caption = table.find("caption", recursive=False)
-        if caption:
-            caption.name = "div"
-            replacement.append(caption.extract())
-        for row in rows:
-            cells = row.find_all(["th", "td"], recursive=False)
-            if not cells:
-                continue
-            line = html.new_tag("div")
-            for index, cell in enumerate(cells):
-                if index:
-                    line.append(": ")
-                for content in list(cell.contents):
-                    line.append(content.extract())
-            replacement.append(line)
-        table.replace_with(replacement)
 
 
 class WikiData:
@@ -80,6 +54,19 @@ class WikiData:
         if " series" in desc:
             return "tvshow"
         return None
+
+    def get_search_matches(self, search: str) -> Optional[list[WikipediaSearchResult]]:
+        search_results = get_autocomplete(search)
+        if not search_results:
+            return []
+        return list(
+            filter(
+                lambda sr: (
+                    self.get_def_program_type(sr) or self.get_soft_program_type(sr)
+                ),
+                search_results,
+            )
+        )
 
     def get_soft_program_year(
         self, search_result: WikipediaSearchResult
@@ -211,3 +198,33 @@ class WikiData:
             description=search_result[0].description,
             details=md,
         )
+
+
+def flatten_complex_tables(html: BeautifulSoup, section: Tag) -> None:
+    for table in reversed(section.find_all("table")):
+        markdown = pypandoc.convert_text(str(table), "gfm-raw_html", format="html")
+        if "[TABLE]" not in markdown:
+            continue
+
+        rows = [
+            row for row in table.find_all("tr") if row.find_parent("table") is table
+        ]
+        if not rows:
+            raise ValueError("Cannot convert Wikipedia table without rows")
+        replacement = html.new_tag("div")
+        caption = table.find("caption", recursive=False)
+        if caption:
+            caption.name = "div"
+            replacement.append(caption.extract())
+        for row in rows:
+            cells = row.find_all(["th", "td"], recursive=False)
+            if not cells:
+                continue
+            line = html.new_tag("div")
+            for index, cell in enumerate(cells):
+                if index:
+                    line.append(": ")
+                for content in list(cell.contents):
+                    line.append(content.extract())
+            replacement.append(line)
+        table.replace_with(replacement)
