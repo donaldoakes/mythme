@@ -14,7 +14,6 @@ def wiki_info(monkeypatch):
         key="Example",
         title="Example",
         content_model="wikitext",
-        source="Raw source should not be used.",
         html="""
         <html><body>
           <section data-mw-section-id="0">
@@ -33,7 +32,9 @@ def wiki_info(monkeypatch):
         </body></html>
         """,
     )
-    monkeypatch.setattr(WikiData, "get_search_result", lambda *args: (search_result, "movie"))
+    monkeypatch.setattr(
+        WikiData, "get_search_result", lambda *args: (search_result, "movie")
+    )
     monkeypatch.setattr("mythme.data.wikis.get_page", lambda result: page)
     return page
 

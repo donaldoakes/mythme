@@ -111,7 +111,7 @@ class WikiData:
             raise ValueError("Wikipedia HTML has no lead section")
         # remove all non <p> child elements from the lead section
         for child in list(lead.children):
-            if child.name != "p":
+            if not isinstance(child, Tag) or child.name != "p":
                 child.extract()
         sections = [lead]
         recep_section = next(

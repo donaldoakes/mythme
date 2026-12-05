@@ -17,7 +17,7 @@ class WikipediaPage(BaseModel):
     key: str
     title: str
     content_model: str
-    source: str
+    # source: str
     html: str
 
 
@@ -26,7 +26,7 @@ class WikiInfo(BaseModel):
     key: str
     title: str
     type: ProgramType
-    # source: WikiSource
+    source: WikiSource
     description: Optional[str] = None
     details: str
     """ Markdown formatted info. """
