@@ -44,8 +44,8 @@ def test_get_info_converts_selected_rendered_sections(wiki_info):
 
     assert info is not None
     assert "Lead with [article](https://en.wikipedia.org/wiki/Article" in info.details
-    assert "Rendered infobox" in info.details
-    assert "| Title" in info.details
+    assert "Rendered infobox" not in info.details
+    assert "| Title" not in info.details
     assert "Reception text" in info.details
     assert "Critical text" in info.details
     assert "Plot text" not in info.details
@@ -68,7 +68,8 @@ def test_get_info_rejects_missing_lead(wiki_info):
 
 def test_get_info_preserves_complex_table_content(wiki_info):
     wiki_info.html = """
-        <section data-mw-section-id="0">
+        <section data-mw-section-id="0"><p>Lead text</p></section>
+        <section data-mw-section-id="1"><h2>Reception</h2>
           <table><tr><th colspan="2">Film</th></tr>
           <tr><th>Starring</th><td><ul>
             <li><a href="./Actor">Actor</a></li><li>Second actor</li>
@@ -86,17 +87,20 @@ def test_get_info_preserves_complex_table_content(wiki_info):
 def test_get_info_qualifies_image_link_targets(wiki_info):
     wiki_info.html = """
         <section data-mw-section-id="0">
-          <a href="./File:Example.jpg"><img src="//example.com/image.jpg" alt="Example"></a>
+          <p><a href="./File:Example.jpg"><img src="//example.com/image.jpg" alt="Example"></a></p>
+          <a href="./File:Discarded.jpg"><img src="//example.com/discarded.jpg" alt="Discarded"></a>
         </section>
     """
     info = WikiData().get_info("Example", "movie")
     assert info is not None
     assert "](https://en.wikipedia.org/wiki/File:Example.jpg)" in info.details
+    assert "Discarded" not in info.details
 
 
 def test_complex_table_preserves_nested_table_once(wiki_info):
     wiki_info.html = """
-        <section data-mw-section-id="0">
+        <section data-mw-section-id="0"><p>Lead text</p></section>
+        <section data-mw-section-id="1"><h2>Reception</h2>
           <table><caption>Credits</caption>
             <tr><th>Cast</th><td><ul><li>Actor</li><li>Other</li></ul></td></tr>
             <tr><td>Nested</td><td><table>
@@ -111,3 +115,37 @@ def test_complex_table_preserves_nested_table_once(wiki_info):
     assert "Credits" in info.details
     assert info.details.count("Unique name") == 1
     assert "[TABLE]" not in info.details
+
+
+def test_get_info_removes_footnotes_and_credits_the_article(wiki_info):
+    wiki_info.key = "Example_(film)"
+    wiki_info.html = """
+        <section data-mw-section-id="0">
+          <p>Lead<sup class="mw-ref reference" typeof="mw:Extension/ref">
+            <a href="./Example#cite_note-1">[1]</a></sup>.
+            Ordinary <sup>2</sup> and <a href="./Another_page">link</a>.</p>
+        </section>
+        <section data-mw-section-id="1"><h2>Reception</h2>
+          <p>Review<sup class="reference"><a href="#cite_note-2">[2]</a></sup>.</p>
+          <section><h3>Response</h3>
+            <p>Nested<span typeof="mw:Extension/ref">[note]</span>.</p>
+            <div class="mw-references-wrap" typeof="mw:Extension/references">
+              <ol class="references"><li>Footnote body</li></ol>
+            </div>
+          </section>
+        </section>
+    """
+    info = WikiData().get_info("Example", "movie")
+    assert info is not None
+    assert "Lead." in info.details
+    assert "Review." in info.details
+    assert "Nested." in info.details
+    assert "cite_note" not in info.details
+    assert "Footnote body" not in info.details
+    assert "[note]" not in info.details
+    assert "Ordinary ²" in info.details
+    assert "https://en.wikipedia.org/wiki/Another_page" in info.details
+    assert "https://en.wikipedia.org/wiki/Example_%28film%29" in info.details
+    assert "Wikipedia" in info.details
+    assert "https://creativecommons.org/licenses/by-sa/4.0/" in info.details
+    assert info.details.index("Wikipedia") > info.details.index("Nested.")

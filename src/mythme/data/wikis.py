@@ -1,5 +1,5 @@
 from typing import Optional
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 from bs4 import BeautifulSoup, Tag
 import pypandoc  # type: ignore[import-untyped]
 from mythme.model.program import ProgramType
@@ -128,6 +128,13 @@ class WikiData:
 
         md = ""
         for section in sections:
+            for citation in section.select(
+                'sup.reference, [typeof~="mw:Extension/ref"], '
+                '[typeof~="mw:Extension/references"], '
+                '.mw-references-wrap, .reflist, ol.references'
+            ):
+                if citation.parent is not None:
+                    citation.decompose()
             for link in section.find_all("a", href=True):
                 href = link.get("href")
                 if isinstance(href, str) and href.startswith(("./", "../", "/")):
@@ -139,6 +146,13 @@ class WikiData:
                 )
                 + "\n"
             )
+
+        article_url = f"https://en.wikipedia.org/wiki/{quote(page.key, safe='')}"
+        md += (
+            f"Content adapted from [Wikipedia]({article_url}), "
+            "licensed under [CC BY-SA 4.0]"
+            "(https://creativecommons.org/licenses/by-sa/4.0/).\n"
+        )
 
         return WikiInfo(
             id=page.id,
