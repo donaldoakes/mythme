@@ -1,5 +1,5 @@
 get-wiki-info:
-  url: ${apiUrl}/wikis/Fargo?type=movie
+  url: ${apiUrl}/wikis/The Invisible Man?type=movie&year=1933
   method: GET
   headers:
     Accept: application/json

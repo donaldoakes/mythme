@@ -8,22 +8,26 @@ router = APIRouter()
 
 
 @router.get("/wikis/{title}", response_model_exclude_none=True)
-async def get_rating(title: str, type: Optional[ProgramType] = None) -> WikiInfo:
-    wiki_info = WikiData().get_info(title, type)
+async def get_wiki_info(
+    title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
+) -> WikiInfo:
+    wiki_info = WikiData().get_info(title, type, year)
     if not wiki_info:
         raise HTTPException(
             status_code=404,
-            detail=f"Wiki not found: {title} {f'({type})' if type else ''}",
+            detail=f"Wiki not found: {title}{f' ({type})' if type else ''} {f' - {year}' if year else ''}",
         )
     return wiki_info
 
 
 @router.get("/wiki-pages/{title}", response_model_exclude_none=True)
-async def get_page(title: str, type: Optional[ProgramType] = None) -> WikipediaPage:
-    page = WikiData().get_page(title, type)
+async def get_page(
+    title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
+) -> WikipediaPage:
+    page = WikiData().get_page(title, type, year)
     if not page:
         raise HTTPException(
             status_code=404,
-            detail=f"Wiki page not found: {title} {f'({type})' if type else ''}",
+            detail=f"Wiki page not found: {title}{f' ({type})' if type else ''} {f' - {year}' if year else ''}",
         )
     return page

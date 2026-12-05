@@ -1,10 +1,14 @@
+import datetime
 from typing import Optional
+from functools import lru_cache
 from urllib.parse import quote, urljoin
 from bs4 import BeautifulSoup, Tag
 import pypandoc  # type: ignore[import-untyped]
 from mythme.model.program import ProgramType
 from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
 from mythme.utils.wikipedia import get_search_results, get_page, full_markdown_links
+
+CURRENT_YEAR = datetime.datetime.now().year
 
 
 def flatten_complex_tables(html: BeautifulSoup, section: Tag) -> None:
@@ -49,6 +53,24 @@ class WikiData:
                 return "movie"
         return None
 
+    def get_def_program_year(
+        self, search_result: WikipediaSearchResult
+    ) -> Optional[int]:
+        op = search_result.title.lower().rfind("(")
+        cl = search_result.title.lower().rfind(")")
+        if op == -1 or cl == -1 or cl <= op:
+            return None
+        tit_substr = search_result.title.lower()[op + 1 : cl]
+        # check if tit_substr starts with a 4-digit year
+        if len(tit_substr) < 4 or not tit_substr[:4].isdigit():
+            return None
+        if tit_substr[:4].isdigit():
+            yr = int(tit_substr[:4])
+            if yr > 1900 and yr <= CURRENT_YEAR:
+                return yr
+            return yr
+        return None
+
     def get_soft_program_type(
         self, search_result: WikipediaSearchResult
     ) -> Optional[ProgramType]:
@@ -59,8 +81,22 @@ class WikiData:
             return "tvshow"
         return None
 
+    def get_soft_program_year(
+        self, search_result: WikipediaSearchResult
+    ) -> Optional[int]:
+        desc = search_result.description.lower()
+        for word in desc.split():
+            if word.isdigit() and len(word) == 4:
+                yr = int(word)
+                if yr > 1900 and yr < CURRENT_YEAR:
+                    return yr
+        return None
+
     def get_search_result(
-        self, title: str, type: Optional[ProgramType] = None
+        self,
+        title: str,
+        type: Optional[ProgramType] = None,
+        year: Optional[int] = None,
     ) -> Optional[tuple[WikipediaSearchResult, ProgramType]]:
         search_results = get_search_results(title)
         if not search_results:
@@ -69,11 +105,23 @@ class WikiData:
             for result in search_results:
                 typ = self.get_def_program_type(result)
                 if typ and typ == type:
-                    return (result, typ)
+                    if type == "movie" and year:
+                        yr = self.get_def_program_year(result)
+                        if yr and yr == year:
+                            return (result, typ)
+                        yr = self.get_soft_program_year(result)
+                        if yr and yr == year:
+                            return (result, typ)
             for result in search_results:
                 typ = self.get_soft_program_type(result)
                 if typ and typ == type:
-                    return (result, typ)
+                    if type == "movie" and year:
+                        yr = self.get_def_program_year(result)
+                        if yr and yr == year:
+                            return (result, typ)
+                        yr = self.get_soft_program_year(result)
+                        if yr and yr == year:
+                            return (result, typ)
             # otherwise any program type will do
             for result in search_results:
                 typ = self.get_def_program_type(result)
@@ -86,17 +134,17 @@ class WikiData:
         return None
 
     def get_page(
-        self, title: str, type: Optional[ProgramType] = None
+        self, title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
     ) -> Optional[WikipediaPage]:
-        search_result = self.get_search_result(title, type)
+        search_result = self.get_search_result(title, type, year)
         if not search_result:
             return None
         return get_page(search_result[0])
 
     def get_info(
-        self, title: str, type: Optional[ProgramType] = None
+        self, title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
     ) -> Optional[WikiInfo]:
-        search_result = self.get_search_result(title, type)
+        search_result = self.get_search_result(title, type, year)
         if not search_result:
             return None
         page = get_page(search_result[0])
@@ -131,7 +179,7 @@ class WikiData:
             for citation in section.select(
                 'sup.reference, [typeof~="mw:Extension/ref"], '
                 '[typeof~="mw:Extension/references"], '
-                '.mw-references-wrap, .reflist, ol.references'
+                ".mw-references-wrap, .reflist, ol.references"
             ):
                 if citation.parent is not None:
                     citation.decompose()

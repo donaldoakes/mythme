@@ -1,6 +1,6 @@
-import re
 from typing import Optional
 from urllib.parse import quote, urljoin
+import re
 import requests
 from mythme.model.wiki import WikipediaPage, WikipediaSearchResult
 from mythme.utils.log import logger
