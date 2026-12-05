@@ -1,6 +1,5 @@
 from typing import Literal, Optional
 from pydantic import BaseModel
-from mythme.model.program import ProgramType
 
 WikiSource = Literal["wikipedia"]
 

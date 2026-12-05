@@ -189,7 +189,7 @@ class WikiData:
                 href = link.get("href")
                 if isinstance(href, str) and href.startswith(("./", "../", "/")):
                     link["href"] = urljoin("https://en.wikipedia.org/wiki/", href)
-            flatten_complex_tables(html, section)
+            prepare_tables(html, section)
             md += (
                 full_markdown_links(
                     pypandoc.convert_text(str(section), "gfm-raw_html", format="html")
@@ -212,8 +212,29 @@ class WikiData:
         )
 
 
-def flatten_complex_tables(html: BeautifulSoup, section: Tag) -> None:
+def prepare_tables(html: BeautifulSoup, section: Tag) -> None:
     for table in reversed(section.find_all("table")):
+        table.attrs = {}
+        if not table.find("thead", recursive=False):
+            body = table.find("tbody", recursive=False)
+            container = body if body else table
+            row = container.find("tr", recursive=False)
+            if isinstance(row, Tag):
+                cells = row.find_all(["th", "td"], recursive=False)
+                if cells and all(
+                    cell.name == "th"
+                    and not cell.has_attr("colspan")
+                    and not cell.has_attr("rowspan")
+                    and str(cell.get("scope", "")).lower() != "row"
+                    for cell in cells
+                ):
+                    head = html.new_tag("thead")
+                    if body:
+                        body.insert_before(head)
+                    else:
+                        row.insert_before(head)
+                    head.append(row.extract())
+
         markdown = pypandoc.convert_text(str(table), "gfm-raw_html", format="html")
         if "[TABLE]" not in markdown:
             continue

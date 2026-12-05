@@ -1,4 +1,6 @@
 import pytest
+import pypandoc
+from bs4 import BeautifulSoup
 
 from mythme.data.wikis import WikiData
 from mythme.model.wiki import WikipediaPage, WikipediaSearchResult
@@ -32,7 +34,7 @@ def wiki_info(monkeypatch):
         """,
     )
     monkeypatch.setattr(
-        WikiData, "get_search_result", lambda *args: (search_result, "movie")
+        WikiData, "get_search_result", lambda *args: search_result
     )
     monkeypatch.setattr("mythme.data.wikis.get_page", lambda result: page)
     return page
@@ -114,6 +116,69 @@ def test_complex_table_preserves_nested_table_once(wiki_info):
     assert "Credits" in info.details
     assert info.details.count("Unique name") == 1
     assert "[TABLE]" not in info.details
+
+
+def test_get_info_renders_table_headers_and_caption_without_metadata(wiki_info):
+    wiki_info.html = """
+        <section data-mw-section-id="0"><p>Lead text</p></section>
+        <section data-mw-section-id="1"><h2>Reception</h2>
+          <table id="mwBgM" class="wikitable" about="#mwt558"
+                 mw='{"parts": ["template metadata"]}' style="float:right"
+                 typeof="mw:Transclusion">
+            <caption>Critical response of <i>Example</i></caption>
+            <tbody><tr><th>Season</th><th><a href="./Ratings">Ratings</a></th></tr>
+            <tr><th>1</th><td>97%</td></tr></tbody>
+          </table>
+        </section>
+    """
+    info = WikiData().get_info("Example")
+    assert info is not None
+    rendered = BeautifulSoup(
+        pypandoc.convert_text(info.details, "html", format="gfm"), "html.parser"
+    )
+    table = rendered.find("table")
+    assert table is not None
+    assert [cell.get_text(strip=True) for cell in table.select("thead th")] == [
+        "Season",
+        "Ratings",
+    ]
+    assert [cell.get_text(strip=True) for cell in table.select("tbody td")] == [
+        "1",
+        "97%",
+    ]
+    assert "[Ratings](https://en.wikipedia.org/wiki/Ratings)" in info.details
+    assert "Critical response of *Example*" in info.details
+    assert "mwBgM" not in info.details
+    assert "template metadata" not in info.details
+    assert "mw:Transclusion" not in info.details
+
+
+def test_get_info_preserves_table_with_row_headers(wiki_info):
+    wiki_info.html = """
+        <section data-mw-section-id="0"><p>Lead text</p></section>
+        <section><h2>Reception</h2>
+          <table><tbody><tr><th>Season 1</th><td>97%</td></tr>
+            <tr><th>Season 2</th><td>98%</td></tr></tbody></table>
+          <table><tbody><tr><th scope="row">First</th></tr>
+            <tr><th scope="row">Second</th></tr></tbody></table>
+        </section>
+    """
+    info = WikiData().get_info("Example")
+    assert info is not None
+    rendered = BeautifulSoup(
+        pypandoc.convert_text(info.details, "html", format="gfm"), "html.parser"
+    )
+    tables = rendered.select("table")
+    assert [cell.get_text(strip=True) for cell in tables[0].select("tbody td")] == [
+        "Season 1",
+        "97%",
+        "Season 2",
+        "98%",
+    ]
+    assert [cell.get_text(strip=True) for cell in tables[1].select("tbody td")] == [
+        "First",
+        "Second",
+    ]
 
 
 def test_get_info_removes_footnotes_and_credits_the_article(wiki_info):
