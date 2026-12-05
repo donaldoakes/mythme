@@ -48,11 +48,12 @@ class WikiData:
     def get_soft_program_type(
         self, search_result: WikipediaSearchResult
     ) -> Optional[ProgramType]:
-        desc = search_result.description.lower()
-        if "film" in desc:
-            return "movie"
-        if " series" in desc:
-            return "tvshow"
+        if search_result.description:
+            desc = search_result.description.lower()
+            if "film" in desc:
+                return "movie"
+            if " series" in desc:
+                return "tvshow"
         return None
 
     def get_search_matches(self, search: str) -> Optional[list[WikipediaSearchResult]]:
@@ -71,12 +72,13 @@ class WikiData:
     def get_soft_program_year(
         self, search_result: WikipediaSearchResult
     ) -> Optional[int]:
-        desc = search_result.description.lower()
-        for word in desc.split():
-            if word.isdigit() and len(word) == 4:
-                yr = int(word)
-                if yr > 1900 and yr < CURRENT_YEAR:
-                    return yr
+        if search_result.description:
+            desc = search_result.description.lower()
+            for word in desc.split():
+                if word.isdigit() and len(word) == 4:
+                    yr = int(word)
+                    if yr > 1900 and yr < CURRENT_YEAR:
+                        return yr
         return None
 
     def get_search_result(

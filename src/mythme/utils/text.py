@@ -1,5 +1,6 @@
 import hashlib
 import re
+from pydantic import ValidationError
 
 
 def trim_article(title: str) -> str:
@@ -22,3 +23,7 @@ def gen_hash(unique: str) -> str:
 def safe_filename(name: str, replacement: str = "_") -> str:
     """Convert a string to a safe file name by replacing unsafe characters."""
     return re.sub(r'[<>:"/\\|?*\n\r\t]', replacement, name).strip().strip(".")
+
+
+def validation_error(err: ValidationError) -> ValueError:
+    return ValueError(f"Invalid json: {err.errors()[0]} ")

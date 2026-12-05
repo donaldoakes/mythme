@@ -2,7 +2,9 @@ from typing import Optional
 from urllib.parse import quote, urljoin
 import re
 import requests
+from pydantic import ValidationError
 from mythme.model.wiki import WikipediaPage, WikipediaSearchResult
+from mythme.utils.text import validation_error
 from mythme.utils.log import logger
 
 wikipedia_url = "https://en.wikipedia.org/w/rest.php/v1"
@@ -30,7 +32,10 @@ def get_autocomplete(search: str) -> Optional[list[WikipediaSearchResult]]:
     data = api_get(url)
     if not data or not data.get("pages", None):
         return None
-    return [WikipediaSearchResult(**page) for page in data["pages"]]
+    try:
+        return [WikipediaSearchResult(**page) for page in data["pages"]]
+    except ValidationError as err:
+        raise validation_error(err)
 
 
 def get_search_results(title: str) -> Optional[list[WikipediaSearchResult]]:
@@ -38,7 +43,10 @@ def get_search_results(title: str) -> Optional[list[WikipediaSearchResult]]:
     data = api_get(url)
     if not data or not data.get("pages", None):
         return None
-    return [WikipediaSearchResult(**page) for page in data["pages"]]
+    try:
+        return [WikipediaSearchResult(**page) for page in data["pages"]]
+    except ValidationError as err:
+        raise validation_error(err)
 
 
 def get_page(search_result: WikipediaSearchResult) -> Optional[WikipediaPage]:
@@ -50,7 +58,10 @@ def get_page(search_result: WikipediaSearchResult) -> Optional[WikipediaPage]:
     if html_data is None:
         return None
     data["html"] = html_data["html"]
-    return WikipediaPage(**data)
+    try:
+        return WikipediaPage(**data)
+    except ValidationError as err:
+        raise validation_error(err)
 
 
 def full_markdown_links(markdown: str) -> str:

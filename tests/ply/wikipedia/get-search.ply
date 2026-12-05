@@ -1,5 +1,5 @@
 get-search:
-  url: https://en.wikipedia.org/w/rest.php/v1/search/page?q=The Invisible Man&limit=10
+  url: https://en.wikipedia.org/w/rest.php/v1/search/page?q=matrix&limit=10
   method: GET
   headers:
     Accept: application/json

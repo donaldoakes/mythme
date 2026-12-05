@@ -9,7 +9,7 @@ class WikipediaSearchResult(BaseModel):
     id: int
     key: str
     title: str
-    description: str
+    description: Optional[str] = None
 
 
 class WikipediaPage(BaseModel):

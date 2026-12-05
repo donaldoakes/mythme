@@ -1,5 +1,5 @@
 get-autocomplete:
-  url: https://en.wikipedia.org/w/rest.php/v1/search/title?q=Farg&limit=25
+  url: https://en.wikipedia.org/w/rest.php/v1/search/title?q=matrix&limit=25
   method: GET
   headers:
     Accept: application/json
