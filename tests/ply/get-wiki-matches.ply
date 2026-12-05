@@ -1,5 +1,5 @@
 get-wiki-matches:
-  url: ${apiUrl}/wiki-matches?search=the matrix
+  url: ${apiUrl}/wiki-matches?search=the cabinet of dr. caligari
   method: GET
   headers:
     Accept: application/json
