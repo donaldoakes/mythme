@@ -1,5 +1,5 @@
 get-page:
-  url: https://en.wikipedia.org/w/rest.php/v1/page/Fargo_(1996_film)
+  url: https://en.wikipedia.org/w/rest.php/v1/page/Fargo_(1996_film)/with_html
   method: GET
   headers:
     Accept: application/json

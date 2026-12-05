@@ -1,0 +1,5 @@
+find-wiki-info:
+  url: ${apiUrl}/wikis?title=The Invisible Man&type=movie&year=1933
+  method: GET
+  headers:
+    Accept: application/json

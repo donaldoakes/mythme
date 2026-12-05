@@ -49,15 +49,11 @@ def get_search_results(title: str) -> Optional[list[WikipediaSearchResult]]:
         raise validation_error(err)
 
 
-def get_page(search_result: WikipediaSearchResult) -> Optional[WikipediaPage]:
-    url = f"{wikipedia_url}/page/{search_result.key}"
+def get_page(key: str) -> Optional[WikipediaPage]:
+    url = f"{wikipedia_url}/page/{key}/with_html"
     data = api_get(url)
     if not data:
         return None
-    html_data = api_get(data["html_url"], html=True)
-    if html_data is None:
-        return None
-    data["html"] = html_data["html"]
     try:
         return WikipediaPage(**data)
     except ValidationError as err:

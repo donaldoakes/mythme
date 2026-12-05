@@ -1,6 +1,0 @@
-get-html:
-  url: https://en.wikipedia.org/w/rest.php/v1/page/Resident_Alien_%28TV_series%29/html
-  method: GET
-  headers:
-    Accept: application/json
-    User-Agent: MythMe/0.0.8 (https://github.com/donaldoakes/mythme#mythme; donald.h.oakes@gmail.com)

@@ -20,11 +20,11 @@ async def get_wiki_matches(
     return search_results
 
 
-@router.get("/wikis/{title}", response_model_exclude_none=True)
-async def get_wiki_info(
+@router.get("/wikis", response_model_exclude_none=True)
+async def find_wiki_info(
     title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
 ) -> WikiInfo:
-    wiki_info = WikiData().get_info(title, type, year)
+    wiki_info = WikiData().find_info(title, type, year)
     if not wiki_info:
         raise HTTPException(
             status_code=404,
@@ -33,11 +33,22 @@ async def get_wiki_info(
     return wiki_info
 
 
-@router.get("/wiki-pages/{title}", response_model_exclude_none=True)
-async def get_page(
+@router.get("/wikis/{key}", response_model_exclude_none=True)
+async def get_wiki_info(key: str) -> WikiInfo:
+    wiki_info = WikiData().get_info(key)
+    if not wiki_info:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Wiki not found: {key}",
+        )
+    return wiki_info
+
+
+@router.get("/wiki-pages", response_model_exclude_none=True)
+async def find_page(
     title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
 ) -> WikipediaPage:
-    page = WikiData().get_page(title, type, year)
+    page = WikiData().find_page(title, type, year)
     if not page:
         raise HTTPException(
             status_code=404,

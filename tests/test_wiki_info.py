@@ -13,7 +13,6 @@ def wiki_info(monkeypatch):
         id=1,
         key="Example",
         title="Example",
-        content_model="wikitext",
         html="""
         <html><body>
           <section data-mw-section-id="0">
@@ -40,7 +39,7 @@ def wiki_info(monkeypatch):
 
 
 def test_get_info_converts_selected_rendered_sections(wiki_info):
-    info = WikiData().get_info("Example", "movie")
+    info = WikiData().find_info("Example", "movie")
 
     assert info is not None
     assert "Lead with [article](https://en.wikipedia.org/wiki/Article" in info.details
@@ -55,7 +54,7 @@ def test_get_info_converts_selected_rendered_sections(wiki_info):
 
 def test_get_info_without_reception(wiki_info):
     wiki_info.html = '<section data-mw-section-id="0"><p>Lead only</p></section>'
-    info = WikiData().get_info("Example", "movie")
+    info = WikiData().find_info("Example", "movie")
     assert info is not None
     assert "Lead only" in info.details
 
@@ -63,7 +62,7 @@ def test_get_info_without_reception(wiki_info):
 def test_get_info_rejects_missing_lead(wiki_info):
     wiki_info.html = '<section data-mw-section-id="1"><h2>Plot</h2></section>'
     with pytest.raises(ValueError, match="lead section"):
-        WikiData().get_info("Example", "movie")
+        WikiData().find_info("Example", "movie")
 
 
 def test_get_info_preserves_complex_table_content(wiki_info):
@@ -76,7 +75,7 @@ def test_get_info_preserves_complex_table_content(wiki_info):
           </ul></td></tr></table>
         </section>
     """
-    info = WikiData().get_info("Example", "movie")
+    info = WikiData().find_info("Example", "movie")
     assert info is not None
     assert "[TABLE]" not in info.details
     assert "Starring" in info.details
@@ -91,7 +90,7 @@ def test_get_info_qualifies_image_link_targets(wiki_info):
           <a href="./File:Discarded.jpg"><img src="//example.com/discarded.jpg" alt="Discarded"></a>
         </section>
     """
-    info = WikiData().get_info("Example", "movie")
+    info = WikiData().find_info("Example", "movie")
     assert info is not None
     assert "](https://en.wikipedia.org/wiki/File:Example.jpg)" in info.details
     assert "Discarded" not in info.details
@@ -110,7 +109,7 @@ def test_complex_table_preserves_nested_table_once(wiki_info):
           </table>
         </section>
     """
-    info = WikiData().get_info("Example", "movie")
+    info = WikiData().find_info("Example", "movie")
     assert info is not None
     assert "Credits" in info.details
     assert info.details.count("Unique name") == 1
@@ -135,7 +134,7 @@ def test_get_info_removes_footnotes_and_credits_the_article(wiki_info):
           </section>
         </section>
     """
-    info = WikiData().get_info("Example", "movie")
+    info = WikiData().find_info("Example", "movie")
     assert info is not None
     assert "Lead." in info.details
     assert "Review." in info.details

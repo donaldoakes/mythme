@@ -1,4 +1,3 @@
-from mythme.model.wiki import WikipediaSearchResult
 from mythme.utils.wikipedia import full_markdown_links, get_page
 
 
@@ -20,8 +19,8 @@ def test_full_markdown_links_resolves_pandoc_article_links():
 
 def test_full_markdown_links_preserves_non_article_links():
     markdown = (
-        '[web](https://example.com/a) [mail](mailto:user@example.com) '
-        '[protocol](//example.com/a) [local](#History) '
+        "[web](https://example.com/a) [mail](mailto:user@example.com) "
+        "[protocol](//example.com/a) [local](#History) "
         '![image](Example.jpg "caption") [broken](unfinished'
     )
     assert full_markdown_links(markdown) == markdown
@@ -39,29 +38,32 @@ def test_full_markdown_links_is_idempotent():
 
 
 def test_get_page_uses_html_response_text(monkeypatch):
-    responses = iter([
-        {
-            "id": 1,
-            "key": "Example",
-            "title": "Example",
-            "content_model": "wikitext",
-            "source": "Source",
-            "html_url": "https://example.com/html",
-        },
-        {"html": "<html>Rendered</html>"},
-    ])
-    monkeypatch.setattr("mythme.utils.wikipedia.api_get", lambda *args, **kwargs: next(responses))
-    result = get_page(WikipediaSearchResult(
-        id=1, key="Example", title="Example", description="film"
-    ))
+    responses = iter(
+        [
+            {
+                "id": 1,
+                "key": "Example",
+                "title": "Example",
+                "content_model": "wikitext",
+                "source": "Source",
+                "html_url": "https://example.com/html",
+            },
+            {"html": "<html>Rendered</html>"},
+        ]
+    )
+    monkeypatch.setattr(
+        "mythme.utils.wikipedia.api_get", lambda *args, **kwargs: next(responses)
+    )
+    result = get_page(key="Example")
+
     assert result is not None
     assert result.html == "<html>Rendered</html>"
 
 
 def test_get_page_returns_none_when_html_not_found(monkeypatch):
     responses = iter([{"html_url": "https://example.com/html"}, None])
-    monkeypatch.setattr("mythme.utils.wikipedia.api_get", lambda *args, **kwargs: next(responses))
-    result = get_page(WikipediaSearchResult(
-        id=1, key="Example", title="Example", description="film"
-    ))
+    monkeypatch.setattr(
+        "mythme.utils.wikipedia.api_get", lambda *args, **kwargs: next(responses)
+    )
+    result = get_page(key="Example")
     assert result is None

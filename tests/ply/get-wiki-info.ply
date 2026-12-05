@@ -1,5 +1,5 @@
 get-wiki-info:
-  url: ${apiUrl}/wikis/The Invisible Man?type=movie&year=1933
+  url: ${apiUrl}/wikis/The_Matrix
   method: GET
   headers:
     Accept: application/json

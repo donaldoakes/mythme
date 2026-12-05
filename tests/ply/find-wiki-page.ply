@@ -1,0 +1,5 @@
+find-wiki-page:
+  url: ${apiUrl}/wiki-pages?title=Fargo&type=movie
+  method: GET
+  headers:
+    Accept: application/json

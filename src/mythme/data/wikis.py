@@ -86,7 +86,7 @@ class WikiData:
         title: str,
         type: Optional[ProgramType] = None,
         year: Optional[int] = None,
-    ) -> Optional[tuple[WikipediaSearchResult, ProgramType]]:
+    ) -> Optional[WikipediaSearchResult]:
         search_results = get_search_results(title)
         if not search_results:
             return None
@@ -97,51 +97,64 @@ class WikiData:
                     if type == "movie" and year:
                         yr = self.get_def_program_year(result)
                         if yr and yr == year:
-                            return (result, typ)
+                            return result
                         yr = self.get_soft_program_year(result)
                         if yr and yr == year:
-                            return (result, typ)
+                            return result
+                    else:
+                        return result
             for result in search_results:
                 typ = self.get_soft_program_type(result)
                 if typ and typ == type:
                     if type == "movie" and year:
                         yr = self.get_def_program_year(result)
                         if yr and yr == year:
-                            return (result, typ)
+                            return result
                         yr = self.get_soft_program_year(result)
                         if yr and yr == year:
-                            return (result, typ)
+                            return result
+                    else:
+                        return result
             # otherwise any program type will do
             for result in search_results:
                 typ = self.get_def_program_type(result)
                 if typ:
-                    return (result, typ)
+                    return result
             for result in search_results:
                 typ = self.get_soft_program_type(result)
                 if typ:
-                    return (result, typ)
+                    return result
         return None
 
-    def get_page(
+    def get_page(self, key: str) -> Optional[WikipediaPage]:
+        return get_page(key)
+
+    def find_page(
         self, title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
     ) -> Optional[WikipediaPage]:
         search_result = self.get_search_result(title, type, year)
         if not search_result:
             return None
-        return get_page(search_result[0])
+        return get_page(search_result.key)
 
-    def get_info(
+    def get_info(self, key: str) -> Optional[WikiInfo]:
+        page = get_page(key)
+        if not page:
+            return None
+        return self.page_to_info(page)
+
+    def find_info(
         self, title: str, type: Optional[ProgramType] = None, year: Optional[int] = None
     ) -> Optional[WikiInfo]:
         search_result = self.get_search_result(title, type, year)
         if not search_result:
             return None
-        page = get_page(search_result[0])
+        page = get_page(search_result.key)
         if not page:
             return None
-        if page.content_model != "wikitext":
-            raise ValueError("Unsupported content model: " + page.content_model)
+        return self.page_to_info(page)
 
+    def page_to_info(self, page: WikipediaPage) -> WikiInfo:
         html = BeautifulSoup(page.html, "html.parser")
         lead = html.find("section", attrs={"data-mw-section-id": "0"})
         if lead is None:
@@ -185,19 +198,16 @@ class WikiData:
             )
 
         article_url = f"https://en.wikipedia.org/wiki/{quote(page.key, safe='')}"
-        md += (
-            f"Content adapted from [Wikipedia]({article_url}), "
+        md = (
+            md + f"Content adapted from [Wikipedia]({article_url}), "
             "licensed under [CC BY-SA 4.0]"
             "(https://creativecommons.org/licenses/by-sa/4.0/).\n"
         )
-
         return WikiInfo(
             id=page.id,
             key=page.key,
             title=page.title,
-            type=search_result[1],
             source="wikipedia",
-            description=search_result[0].description,
             details=md,
         )
 
