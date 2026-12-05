@@ -1,9 +1,40 @@
 from typing import Optional
-import wikitextparser as wtp  # type: ignore[import-untyped]
+from urllib.parse import urljoin
+from bs4 import BeautifulSoup, Tag
 import pypandoc  # type: ignore[import-untyped]
 from mythme.model.program import ProgramType
 from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
 from mythme.utils.wikipedia import get_search_results, get_page, full_markdown_links
+
+
+def flatten_complex_tables(html: BeautifulSoup, section: Tag) -> None:
+    for table in reversed(section.find_all("table")):
+        markdown = pypandoc.convert_text(str(table), "gfm-raw_html", format="html")
+        if "[TABLE]" not in markdown:
+            continue
+
+        rows = [
+            row for row in table.find_all("tr") if row.find_parent("table") is table
+        ]
+        if not rows:
+            raise ValueError("Cannot convert Wikipedia table without rows")
+        replacement = html.new_tag("div")
+        caption = table.find("caption", recursive=False)
+        if caption:
+            caption.name = "div"
+            replacement.append(caption.extract())
+        for row in rows:
+            cells = row.find_all(["th", "td"], recursive=False)
+            if not cells:
+                continue
+            line = html.new_tag("div")
+            for index, cell in enumerate(cells):
+                if index:
+                    line.append(": ")
+                for content in list(cell.contents):
+                    line.append(content.extract())
+            replacement.append(line)
+        table.replace_with(replacement)
 
 
 class WikiData:
@@ -74,15 +105,21 @@ class WikiData:
         if page.content_model != "wikitext":
             raise ValueError("Unsupported content model: " + page.content_model)
 
-        wikitext = wtp.parse(page.source)
-        sections = [wikitext.sections[0]]
+        html = BeautifulSoup(page.html, "html.parser")
+        lead = html.find("section", attrs={"data-mw-section-id": "0"})
+        if lead is None:
+            raise ValueError("Wikipedia HTML has no lead section")
+        # remove all non <p> child elements from the lead section
+        for child in list(lead.children):
+            if child.name != "p":
+                child.extract()
+        sections = [lead]
         recep_section = next(
             (
                 s
-                for s in wikitext.sections
-                if hasattr(s, "title")
-                and s.title is not None
-                and s.title.strip() == "Reception"
+                for s in html.find_all("section")
+                if (heading := s.find(["h2", "h3", "h4", "h5", "h6"], recursive=False))
+                and heading.get_text(strip=True) == "Reception"
             ),
             None,
         )
@@ -91,11 +128,14 @@ class WikiData:
 
         md = ""
         for section in sections:
+            for link in section.find_all("a", href=True):
+                href = link.get("href")
+                if isinstance(href, str) and href.startswith(("./", "../", "/")):
+                    link["href"] = urljoin("https://en.wikipedia.org/wiki/", href)
+            flatten_complex_tables(html, section)
             md += (
                 full_markdown_links(
-                    pypandoc.convert_text(
-                        str(section), "gfm-raw_html", format="mediawiki"
-                    )
+                    pypandoc.convert_text(str(section), "gfm-raw_html", format="html")
                 )
                 + "\n"
             )

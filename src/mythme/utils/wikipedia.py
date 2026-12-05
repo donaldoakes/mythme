@@ -11,9 +11,11 @@ wikipedia_headers = {
 }
 
 
-def api_get(url: str) -> Optional[dict]:
+def api_get(url: str, html: bool = False) -> Optional[dict]:
     response = requests.get(url, headers=wikipedia_headers, timeout=10)
     if response.status_code == 200:
+        if html:
+            return {"html": response.text}
         return response.json()
     elif response.status_code == 404:
         logger.debug(f"GET {url} not found: {response.text}")
@@ -36,6 +38,10 @@ def get_page(search_result: WikipediaSearchResult) -> Optional[WikipediaPage]:
     data = api_get(url)
     if not data:
         return None
+    html_data = api_get(data["html_url"], html=True)
+    if html_data is None:
+        return None
+    data["html"] = html_data["html"]
     return WikipediaPage(**data)
 
 

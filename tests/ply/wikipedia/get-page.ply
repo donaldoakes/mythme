@@ -1,5 +1,5 @@
 get-page:
-  url: https://en.wikipedia.org/w/rest.php/v1/page/Resident_Alien_(TV_series)
+  url: https://en.wikipedia.org/w/rest.php/v1/page/Fargo_(1996_film)
   method: GET
   headers:
     Accept: application/json
