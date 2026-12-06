@@ -3,14 +3,17 @@ from typing import Optional
 from urllib.parse import quote, urljoin
 from bs4 import BeautifulSoup, Tag
 import pypandoc  # type: ignore[import-untyped]
+from mythme.model.chat import ChatMessage
 from mythme.model.program import ProgramType
 from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
+from mythme.utils.config import config
 from mythme.utils.wikipedia import (
     get_autocomplete,
     get_search_results,
     get_page,
     full_markdown_links,
 )
+from mythme.utils.bedrock import invoke_anthropic_chat
 
 CURRENT_YEAR = datetime.datetime.now().year
 
@@ -176,7 +179,7 @@ class WikiData:
         if recep_section:
             sections.append(recep_section)
 
-        md = ""
+        md = f"## {page.title}\n"
         for section in sections:
             for citation in section.select(
                 'sup.reference, [typeof~="mw:Extension/ref"], '
@@ -190,12 +193,18 @@ class WikiData:
                 if isinstance(href, str) and href.startswith(("./", "../", "/")):
                     link["href"] = urljoin("https://en.wikipedia.org/wiki/", href)
             prepare_tables(html, section)
-            md += (
+            section_md = (
                 full_markdown_links(
                     pypandoc.convert_text(str(section), "gfm-raw_html", format="html")
                 )
                 + "\n"
             )
+            if section == recep_section:
+                ratings_md = self.extract_ratings(section_md)
+                if ratings_md:
+                    md += ratings_md
+
+            md += section_md
 
         article_url = f"https://en.wikipedia.org/wiki/{quote(page.key, safe='')}"
         md = (
@@ -203,6 +212,7 @@ class WikiData:
             "licensed under [CC BY-SA 4.0]"
             "(https://creativecommons.org/licenses/by-sa/4.0/).\n"
         )
+
         return WikiInfo(
             id=page.id,
             key=page.key,
@@ -210,6 +220,29 @@ class WikiData:
             source="wikipedia",
             details=md,
         )
+
+    def extract_ratings(self, details: str) -> str:
+        prompt = "Here's some wiki information about a specific movie or TV show:\n\n"
+        prompt += f"```markdown\n{details}\n```\n\n"
+        prompt += """If there's a Reception section and it contains Rotten Tomatoes
+  and/or Metacritic and/or CinemaScore ratings, extract these into tabular format. If the item is a TV series and
+  the Reception section has ratings for individual seasons, average these to obtain an overall rating
+  for the specified site. Column headers should "Site" and "Rating", and should be left-aligned.
+  Include only the ratings table and no other text in your response."""
+
+        system_prompt = """You are a movie and TV show rating assistant.
+ Your job is to extract ratings from the provided details."""
+
+        response = invoke_anthropic_chat(
+            config.chat.mythme_models["wiki_details"],
+            [ChatMessage(role="user", content=prompt)],
+            system_prompt=system_prompt,
+        )
+
+        md = response.content.text.strip()
+        if md.startswith("|"):
+            return f"## Ratings\n{md}\n\n"
+        return ""
 
 
 def prepare_tables(html: BeautifulSoup, section: Tag) -> None:

@@ -1,5 +1,6 @@
 import json
 import boto3
+import time
 from dataclasses import asdict
 from mythme.model.chat import ChatContent, ChatMessage, ChatResponse
 from mythme.utils.config import config
@@ -24,9 +25,13 @@ def invoke_anthropic_chat(
         request["system"] = system_prompt
     body = json.dumps(request)
 
+    before = time.time()
+
     response = bedrock_runtime.invoke_model(
         body=body, modelId=config.chat.bedrock_models[model]
     )
+    logger.info(f"Bedrock response time: {(time.time() - before) * 1000:.2f} ms")
+
     response_dict = json.loads(response.get("body").read())
     logger.debug(f"Bedrock response: {response_dict}")
     return ChatResponse(

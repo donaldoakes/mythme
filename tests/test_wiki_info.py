@@ -1,5 +1,5 @@
 import pytest
-import pypandoc
+import pypandoc  # type: ignore[import-untyped]
 from bs4 import BeautifulSoup
 
 from mythme.data.wikis import WikiData
