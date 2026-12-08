@@ -5,11 +5,13 @@ import yaml
 from pydantic import TypeAdapter
 from mythme.model.list import UserList
 from mythme.utils.config import config
+from mythme.utils.bedrock import cache_context
 
 
 class ListData:
     categories = ["Documentaries", "Movies", "Novels", "TV Shows", "TV Sitcoms"]
     user_lists: list[UserList] | None = None
+    context: str | None = None
 
     @staticmethod
     def load_user_lists() -> list[UserList]:
@@ -28,11 +30,36 @@ class ListData:
         data = yaml.safe_load(content)
         user_lists_json = data["Get User Lists"]["response"]["body"]
         lists = TypeAdapter(list[UserList]).validate_json(user_lists_json)
-        ListData.user_lists = lists
+
+        # clean up data
+        user_lists: list[UserList] = []
+        for lst in lists:
+            user_lists.append(
+                UserList(
+                    username=lst.username,
+                    category=lst.category,
+                    items=[it for it in lst.items if it.title and it.year],
+                )
+            )
+        ListData.user_lists = user_lists
         print(
             f"Loaded oakesville user lists from: {latest_file.name} in {(time.time() - before):.2f} seconds\n"
         )
+
+        if config.chat.recommender.context_enabled:
+            print("Initializing recommender context...")
+            context = "## User Ratings:\n"
+            context += f"```json\n{user_lists_json}\n```"
+            ListData.context = context
+            cache_context(context)
+
         return lists
+
+    @staticmethod
+    def get_context() -> str:
+        if not ListData.context:
+            raise ValueError("Context not initialized")
+        return ListData.context
 
     def get_user_lists(
         self, category: Optional[str] = None

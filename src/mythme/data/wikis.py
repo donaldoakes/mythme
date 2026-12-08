@@ -13,7 +13,7 @@ from mythme.utils.wikipedia import (
     get_page,
     full_markdown_links,
 )
-from mythme.utils.bedrock import invoke_anthropic_chat
+from mythme.utils.bedrock import invoke_chat
 
 CURRENT_YEAR = datetime.datetime.now().year
 
@@ -233,7 +233,7 @@ class WikiData:
         system_prompt = """You are a movie and TV show rating assistant.
  Your job is to extract ratings from the provided details."""
 
-        response = invoke_anthropic_chat(
+        response = invoke_chat(
             config.chat.mythme_models["wiki_details"],
             [ChatMessage(role="user", content=prompt)],
             system_prompt=system_prompt,

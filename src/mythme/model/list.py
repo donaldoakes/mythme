@@ -1,7 +1,5 @@
-from typing import Literal, Optional
+from typing import Optional
 from pydantic import BaseModel
-
-ListCategoryType = Literal["Critics"]
 
 
 class UserListItem(BaseModel):
@@ -13,6 +11,6 @@ class UserListItem(BaseModel):
 
 class UserList(BaseModel):
     username: str
-    type: ListCategoryType
+    type: Optional[str] = None
     category: str
     items: list[UserListItem]

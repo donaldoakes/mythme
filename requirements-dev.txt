@@ -14,3 +14,5 @@ types-aiofiles
 types-requests
 types-pyyaml
 types-setuptools
+types-boto3>=1.44.9,<2
+boto3-stubs[bedrock-runtime]

@@ -1,7 +1,7 @@
 from functools import lru_cache
 from mythme.model.chat import ChatMessage
 from mythme.utils.config import config
-from mythme.utils.bedrock import invoke_anthropic_chat
+from mythme.utils.bedrock import invoke_chat
 
 
 @lru_cache(maxsize=128)
@@ -24,7 +24,7 @@ about a movie based on some basic info provided in the prompt. Your style is lik
 for a general movie fan to understand the movie's significance and its key players. Be concise but informative,
 and focus on the most interesting and relevant details. Do not include follow-up questions in your answer."""
 
-    response = invoke_anthropic_chat(
+    response = invoke_chat(
         config.chat.mythme_models["movie_details"],
         [ChatMessage(role="user", content=prompt)],
         system_prompt=system_prompt,
@@ -52,7 +52,7 @@ but may not be an expert (especially in newer programming), so provide enough co
 understand the TV program's significance and its key players. Be concise but informative, and focus on the most
 interesting and relevant details. Do not include follow-up questions in your answer."""
 
-    response = invoke_anthropic_chat(
+    response = invoke_chat(
         config.chat.mythme_models["tv_program_details"],
         [ChatMessage(role="user", content=prompt)],
         system_prompt=system_prompt,

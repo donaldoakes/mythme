@@ -41,8 +41,8 @@ async def periodic_reload(after: int = 600):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    recording_data.load_scheduled()
     channels_data.load_icons()
+    recording_data.load_scheduled()
     ListData.load_user_lists()
     asyncio.create_task(periodic_reload())
     yield

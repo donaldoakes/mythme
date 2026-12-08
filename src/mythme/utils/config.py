@@ -13,6 +13,7 @@ from mythme.model.config import (
     MythmeConfig,
     MythtvConfig,
     OakesvilleConfig,
+    RecommenderConfig,
 )
 from mythme.model.setting import Setting
 from mythme.utils.log import logger
@@ -144,6 +145,10 @@ WHERE value in ('BackendStatusPort', 'BackendServerAddr')"""
         bedrock_models=cfg["chat"]["bedrock_models"],
         mythme_models=cfg["chat"]["mythme_models"],
         max_tokens=cfg["chat"]["max_tokens"],
+        recommender=RecommenderConfig(
+            system_prompt=cfg["chat"]["recommender"]["system_prompt"],
+            context_enabled=cfg["chat"]["recommender"].get("context_enabled", False),
+        ),
     )
 
     mythme_config = MythmeConfig(

@@ -24,11 +24,18 @@ class OakesvilleConfig:
 
 
 @dataclass
+class RecommenderConfig:
+    system_prompt: str
+    context_enabled: bool = False
+
+
+@dataclass
 class ChatConfig:
     anthropic_version: str
     bedrock_models: dict[str, str]
     mythme_models: dict[str, str]
     max_tokens: int
+    recommender: RecommenderConfig
 
 
 @dataclass
