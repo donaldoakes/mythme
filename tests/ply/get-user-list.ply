@@ -1,0 +1,5 @@
+get-user-list:
+  url: ${apiUrl}/user-lists/Movies/Skip
+  method: GET
+  headers:
+    Accept: application/json

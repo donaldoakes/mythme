@@ -12,6 +12,7 @@ from mythme.model.config import (
     DbConnectConfig,
     MythmeConfig,
     MythtvConfig,
+    OakesvilleConfig,
 )
 from mythme.model.setting import Setting
 from mythme.utils.log import logger
@@ -136,6 +137,8 @@ WHERE value in ('BackendStatusPort', 'BackendServerAddr')"""
     if myth_config is None:
         raise ValueError("No MythTV API base URL found")
 
+    oakesville_config = OakesvilleConfig(backup_dir=cfg["oakesville"]["backup_dir"])
+
     chat_config = ChatConfig(
         anthropic_version=cfg["chat"]["anthropic_version"],
         bedrock_models=cfg["chat"]["bedrock_models"],
@@ -147,6 +150,7 @@ WHERE value in ('BackendStatusPort', 'BackendServerAddr')"""
         mythme_dir=f"{mythme_dir}",
         database=db_config,
         mythtv=myth_config,
+        oakesville=oakesville_config,
         chat=chat_config,
     )
 

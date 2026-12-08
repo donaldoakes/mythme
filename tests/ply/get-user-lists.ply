@@ -1,0 +1,5 @@
+get-user-lists:
+  url: ${apiUrl}/user-lists/Documentaries
+  method: GET
+  headers:
+    Accept: application/json

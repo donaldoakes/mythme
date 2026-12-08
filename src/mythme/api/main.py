@@ -5,6 +5,7 @@ from starlette.responses import RedirectResponse
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from mythme.data.lists import ListData
 from mythme.data.recordings import RecordingsData
 from mythme.data.channels import ChannelData
 from mythme.utils.log import logger
@@ -20,6 +21,7 @@ from mythme.api import (
     configs,
     infos,
     wikis,
+    lists,
 )
 
 logger.info(f"Python: {platform.python_version()}")
@@ -41,6 +43,7 @@ async def periodic_reload(after: int = 600):
 async def lifespan(app: FastAPI):
     recording_data.load_scheduled()
     channels_data.load_icons()
+    ListData.load_user_lists()
     asyncio.create_task(periodic_reload())
     yield
 
@@ -58,6 +61,7 @@ router.include_router(content.router)
 router.include_router(configs.router)
 router.include_router(infos.router)
 router.include_router(wikis.router)
+router.include_router(lists.router)
 
 
 app = FastAPI(lifespan=lifespan)

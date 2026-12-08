@@ -8,9 +8,7 @@ router = APIRouter()
 
 
 @router.get("/wiki-matches", response_model_exclude_none=True)
-async def get_wiki_matches(
-    search: str,
-) -> list[WikipediaSearchResult]:
+async def get_wiki_matches(search: str) -> list[WikipediaSearchResult]:
     search_results = WikiData().get_search_matches(search)
     if not search_results:
         raise HTTPException(

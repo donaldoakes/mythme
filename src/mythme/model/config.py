@@ -19,8 +19,8 @@ class MythtvConfig:
 
 
 @dataclass
-class DailyVidConfig:
-    psv_file: str
+class OakesvilleConfig:
+    backup_dir: str
 
 
 @dataclass
@@ -32,9 +32,15 @@ class ChatConfig:
 
 
 @dataclass
+class DailyVidConfig:
+    psv_file: str
+
+
+@dataclass
 class MythmeConfig:
     mythme_dir: str
     database: DbConnectConfig
     mythtv: MythtvConfig
+    oakesville: OakesvilleConfig
     chat: ChatConfig
     dailyvid: Optional[DailyVidConfig] = None
