@@ -43,9 +43,10 @@ def invoke_chat(
         "max_tokens": config.chat.max_tokens,
         "messages": [asdict(message) for message in messages],
         "system": system,
-        "thinking": {"type": "adaptive"},
-        "output_config": {"effort": "high"},
     }
+    if model == "claude_sonnet_46":
+        request["thinking"] = {"type": "adaptive"}
+        request["output_config"] = {"effort": "high"}
 
     body = json.dumps(request)
 

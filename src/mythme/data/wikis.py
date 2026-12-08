@@ -7,6 +7,7 @@ from mythme.model.chat import ChatMessage
 from mythme.model.program import ProgramType
 from mythme.model.wiki import WikiInfo, WikipediaPage, WikipediaSearchResult
 from mythme.utils.config import config
+from mythme.utils.recommend import predict_rating
 from mythme.utils.wikipedia import (
     get_autocomplete,
     get_search_results,
@@ -203,6 +204,9 @@ class WikiData:
                 ratings_md = self.extract_ratings(section_md)
                 if ratings_md:
                     md += ratings_md
+                user = "Skip"
+                predicted = predict_rating(user=user, wiki_md=md + section_md)
+                md += f"\n**Predicted rating for {user}: {predicted[0]}**\n\n{predicted[1]}\n"
 
             md += section_md
 

@@ -29,19 +29,20 @@ class ListData:
         content = latest_file.read_text(encoding="utf-8")
         data = yaml.safe_load(content)
         user_lists_json = data["Get User Lists"]["response"]["body"]
-        lists = TypeAdapter(list[UserList]).validate_json(user_lists_json)
+        adapter = TypeAdapter(list[UserList])
+        lists = adapter.validate_json(user_lists_json)
 
         # clean up data
         user_lists: list[UserList] = []
         for lst in lists:
-            user_lists.append(
-                UserList(
-                    username=lst.username,
-                    category=lst.category,
-                    items=[it for it in lst.items if it.title and it.year],
+            if lst.username == "Skip":
+                user_lists.append(
+                    UserList(
+                        username=lst.username,
+                        category=lst.category,
+                        items=[it for it in lst.items if it.title and it.year],
+                    )
                 )
-            )
-        ListData.user_lists = user_lists
         print(
             f"Loaded oakesville user lists from: {latest_file.name} in {(time.time() - before):.2f} seconds\n"
         )
@@ -49,11 +50,12 @@ class ListData:
         if config.chat.recommender.context_enabled:
             print("Initializing recommender context...")
             context = "## User Ratings:\n"
-            context += f"```json\n{user_lists_json}\n```"
+            context += f"```json\n{adapter.dump_json(user_lists, indent=2).decode('utf-8')}\n```"
             ListData.context = context
             cache_context(context)
 
-        return lists
+        ListData.user_lists = user_lists
+        return user_lists
 
     @staticmethod
     def get_context() -> str:

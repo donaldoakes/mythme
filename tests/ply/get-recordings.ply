@@ -1,5 +1,5 @@
 get-recordings:
-  url: ${apiUrl}/recorded?limit=500&sort=start&desc=true
+  url: ${apiUrl}/recorded?limit=500&sort=title
   method: GET
   headers:
     Accept: application/json

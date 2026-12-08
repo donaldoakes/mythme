@@ -1,5 +1,7 @@
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel
+
+RatedCategory = Literal["Documentaries", "Movies", "Novels", "TV Shows", "TV Sitcoms"]
 
 
 class UserListItem(BaseModel):
@@ -12,5 +14,5 @@ class UserListItem(BaseModel):
 class UserList(BaseModel):
     username: str
     type: Optional[str] = None
-    category: str
+    category: RatedCategory
     items: list[UserListItem]
