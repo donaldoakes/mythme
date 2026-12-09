@@ -204,9 +204,8 @@ class WikiData:
                 ratings_md = self.extract_ratings(section_md)
                 if ratings_md:
                     md += ratings_md
-                user = "Skip"
-                predicted = predict_rating(user=user, wiki_md=md + section_md)
-                md += f"\n**Predicted rating for {user}: {predicted[0]}**\n\n{predicted[1]}\n"
+                predicted = predict_rating(wiki_md=md + section_md)
+                md += f"\n**Predicted rating for you: {predicted[0]}**\n\n{predicted[1]}\n"
 
             md += section_md
 

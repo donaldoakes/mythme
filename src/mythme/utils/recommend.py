@@ -22,14 +22,15 @@ def do_chat(prompt: str) -> str:
     return resp.content.text
 
 
-def predict_rating(user: str, wiki_md: str) -> tuple[float, str]:
+def predict_rating(wiki_md: str) -> tuple[float, str]:
     """Return a predicted rating and a brief explanation of its basis."""
     response = do_chat(
-        prompt=f"""Predict user {user}'s rating for the item described in the following Wikipedia markdown summary:\n
-    ```markdown\n{wiki_md}\n```
+        prompt=f"""I am user Skip. Predict my rating for the item described in the following
+    Wikipedia markdown summary:\n```markdown\n{wiki_md}\n```
     Respond only with a JSON object containing "rating" as a number between 0 and 5
     in 0.5 increments, and "explanation" as a string briefly explaining the prediction.
-    Do not include markdown or any text outside the JSON object."""
+    Do not include markdown or any text outside the JSON object. Refer to me (Skip) in
+    the second person in the explanation."""
     )
     try:
         prediction = json.loads(response)
