@@ -1,7 +1,6 @@
 import json
 
 from mythme.model.chat import ChatMessage
-from mythme.model.list import RatedCategory
 from mythme.data.lists import ListData
 from mythme.utils.bedrock import invoke_chat
 from mythme.utils.config import config
@@ -18,6 +17,7 @@ def do_chat(prompt: str) -> str:
         ],
         system_prompt=config.chat.recommender.system_prompt,
         context=ListData.get_context(),
+        effort="low",
     )
     return resp.content.text
 

@@ -8,7 +8,7 @@
       "module": "uvicorn",
       "args": ["mythme.api.main:app", "--app-dir=src"],
       "env": {
-        "MYTHME_LOG_LEVEL": "INFO"
+        "MYTHME_LOG_LEVEL": "DEBUG"
       },
       "console": "integratedTerminal",
       "justMyCode": true

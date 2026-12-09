@@ -1,4 +1,4 @@
-from typing import Any, cast
+from typing import Any, Literal, cast
 import json
 import boto3
 import time
@@ -16,6 +16,7 @@ def invoke_chat(
     messages: list[ChatMessage],
     system_prompt: str,
     context: str | None = None,
+    effort: Literal["low", "medium", "high"] = "low",
 ) -> ChatResponse:
 
     bedrock_runtime = cast(
@@ -46,7 +47,7 @@ def invoke_chat(
     }
     if model == "claude_sonnet_46":
         request["thinking"] = {"type": "adaptive"}
-        request["output_config"] = {"effort": "high"}
+        request["output_config"] = {"effort": effort}
 
     body = json.dumps(request)
 
@@ -87,6 +88,12 @@ def invoke_chat(
 
     if text is None:
         raise ValueError("No text or thinking field found in Bedrock response.")
+
+    if "usage" in response_dict:
+        logger.debug(
+            "Bedrock token usage:\n",
+            response_dict["usage"],
+        )
 
     return ChatResponse(
         id=response_dict["id"],
